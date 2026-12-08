@@ -291,13 +291,13 @@ pytest
 
 ## Methodological guardrails
 
-- Use **filtered / predicted** probabilities for real-time claims; smoothed probabilities use future data.
+- Use **filtered / predicted** probabilities for real-time claims. Smoothed probabilities use future data.
 - Standardize using training-window statistics only in OOS work.
 - Treat economic state names as post-hoc labels, not model primitives.
-- Align states before comparing specifications or refits; labels are arbitrary.
+- Align states before comparing specifications or refits. Labels are arbitrary.
 - Check whether conclusions survive **multiple alignment metrics**, not only one label-matching rule.
 - Report state uncertainty **and** specification/model uncertainty separately.
-- Inspect convergence and multiple random starts; EM can settle at local maxima.
+- Inspect convergence and multiple random starts. EM can settle at local maxima.
 - Compare against simple Markov and persistence benchmarks.
 - Treat first-passage probabilities as model-conditional, especially for rare states.
 - Treat parallel-chain joint probabilities as an independence approximation, not a joint-likelihood result.
