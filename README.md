@@ -163,9 +163,9 @@ order = align_by_distribution_distance(
 
 The available covariance-aware metrics are:
 
-- `symmetric_kl` — symmetric Gaussian KL divergence;
-- `bhattacharyya` — Bhattacharyya distance;
-- `wasserstein` — Gaussian 2-Wasserstein distance.
+- `symmetric_kl` - symmetric Gaussian KL divergence;
+- `bhattacharyya` - Bhattacharyya distance;
+- `wasserstein` - Gaussian 2-Wasserstein distance.
 
 Mean-only Euclidean alignment is retained through `align_by_mean_distance()` for sensitivity analysis.
 
