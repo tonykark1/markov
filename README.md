@@ -8,14 +8,14 @@ A clean regime chart is easy to produce. The harder question is whether the regi
 
 This project started with a conventional multivariate HMM on **SMB, HML, RMW, CMA, and MOM**. The initial states looked economically plausible, but the project then tried to break them with:
 
-- walk-forward filtering rather than smoothed hindsight;
-- Gaussian versus heavy-tailed Student-t emissions;
-- alternative state counts and sample starts;
-- duration / semi-Markov diagnostics;
-- sticky-transition sensitivity;
-- **parallel latent chains** that separate style from structural factor dynamics;
-- model-uncertainty ensembles;
-- first-passage probabilities into economically adverse states;
+- walk-forward filtering rather than smoothed hindsight
+- Gaussian versus heavy-tailed Student-t emissions
+- alternative state counts and sample starts
+- duration / semi-Markov diagnostics
+- sticky-transition sensitivity
+- **parallel latent chains** that separate style from structural factor dynamics
+- model-uncertainty ensembles
+- first-passage probabilities into economically adverse states
 - macro / diversification parent-layer tests.
 
 The main result is **not** that a particular HMM predicts crashes. It is that the original monolithic regime story is fragile, while a simpler decomposition into separate style and structural latent chains is materially more robust.
@@ -40,13 +40,13 @@ A useful lesson is that **posterior state confidence is not the same as model co
 
 State alignment now uses the whole first-two-moment state geometry rather than only expected factor returns.
 
-- `align_by_distribution_distance()` performs Hungarian matching using **symmetric KL**, **Bhattacharyya**, or **2-Wasserstein** distance;
-- Gaussian comparisons are distribution-level comparisons using state means and covariance matrices;
-- Student-t comparisons use the finite covariance implied by the fitted scale matrix and `nu`, so the cross-family comparison is explicitly a **moment-matched Gaussian proxy** rather than a falsely claimed exact Student-t KL;
-- the walk-forward engine defaults to covariance-aware `symmetric_kl` alignment across refits;
-- `mean` alignment remains available as a benchmark;
-- `scripts/run_research.py` now writes `alignment_sensitivity.csv` so matching-rule dependence is visible rather than hidden;
-- `scripts/run_walkforward.py` exposes `--alignment-metric`;
+- `align_by_distribution_distance()` performs Hungarian matching using **symmetric KL**, **Bhattacharyya**, or **2-Wasserstein** distance
+- Gaussian comparisons are distribution-level comparisons using state means and covariance matrices
+- Student-t comparisons use the finite covariance implied by the fitted scale matrix and `nu`, so the cross-family comparison is explicitly a **moment-matched Gaussian proxy** rather than a falsely claimed exact Student-t KL
+- the walk-forward engine defaults to covariance-aware `symmetric_kl` alignment across refits
+- `mean` alignment remains available as a benchmark
+- `scripts/run_research.py` now writes `alignment_sensitivity.csv` so matching-rule dependence is visible rather than hidden
+- `scripts/run_walkforward.py` exposes `--alignment-metric`
 - walk-forward results retain aligned state covariance matrices as well as aligned means.
 
 The stricter test matters because two regimes can have similar mean factor returns but radically different volatility and correlation structure. In the frozen 2004-2017 factor experiment, **all four alignment rules selected the same Gaussian-vs-Student-t mapping for the HML/MOM style chain**, so the **99.4% style-chain agreement survives covariance-aware state matching**. The structural-chain agreement likewise remains about **77.4%** under all four rules.
@@ -57,12 +57,12 @@ That makes the style result harder to dismiss as a label-matching artifact.
 
 The package now supports genuinely real-time evaluation rather than only in-sample fitting:
 
-- `infer_hmm()` evaluates new observations under fixed fitted parameters;
-- continuation mode initializes new observations from the last in-sample filtered state;
-- `forecast_state_probabilities()` propagates current state uncertainty through the transition matrix;
-- `expanding_walk_forward()` performs strict training-window-only standardization and refits before every OOS observation;
-- walk-forward states are Hungarian-aligned across refits in the original data scale;
-- `joint_probabilities()` and `joint_transition()` make the parallel-chain independence assumption explicit and testable;
+- `infer_hmm()` evaluates new observations under fixed fitted parameters
+- continuation mode initializes new observations from the last in-sample filtered state
+- `forecast_state_probabilities()` propagates current state uncertainty through the transition matrix
+- `expanding_walk_forward()` performs strict training-window-only standardization and refits before every OOS observation
+- walk-forward states are Hungarian-aligned across refits in the original data scale
+- `joint_probabilities()` and `joint_transition()` make the parallel-chain independence assumption explicit and testable
 - `scripts/run_walkforward.py` writes OOS predicted and filtered state probabilities directly from a factor CSV.
 
 These additions close an important reproducibility gap: the repo can now demonstrate the distinction between **smoothed historical interpretation** and **real-time walk-forward inference** in code.
@@ -71,18 +71,18 @@ These additions close an important reproducibility gap: the repo can now demonst
 
 The public implementation was hardened after an adversarial code review:
 
-- `filtered` truly means `P(S_t | Y_1:t)`;
-- `smoothed` is exposed separately as `P(S_t | Y_1:T)`;
-- `predicted` exposes the one-step prior before observing `Y_t`;
-- EM returns parameters and state probabilities from the same final E-step;
-- Student-t **scale matrices** are named correctly, with actual covariance available separately;
-- emission likelihoods use Cholesky solves rather than explicit matrix inverses;
-- covariance estimates use shrinkage plus an eigenvalue floor;
-- fit objects expose convergence status, iteration count, and log-likelihood history;
-- invalid probabilities, NaN/Inf inputs, negative horizons, and unreachable hitting-time targets fail explicitly;
-- state alignment uses a Hungarian assignment rather than ad-hoc label matching;
-- the test suite covers numerical, semantic, and edge-case behavior;
-- CI runs across Python 3.10-3.13 with lint, format, and coverage gates;
+- `filtered` truly means `P(S_t | Y_1:t)`
+- `smoothed` is exposed separately as `P(S_t | Y_1:T)`
+- `predicted` exposes the one-step prior before observing `Y_t`
+- EM returns parameters and state probabilities from the same final E-step
+- Student-t **scale matrices** are named correctly, with actual covariance available separately
+- emission likelihoods use Cholesky solves rather than explicit matrix inverses
+- covariance estimates use shrinkage plus an eigenvalue floor
+- fit objects expose convergence status, iteration count, and log-likelihood history
+- invalid probabilities, NaN/Inf inputs, negative horizons, and unreachable hitting-time targets fail explicitly
+- state alignment uses a Hungarian assignment rather than ad-hoc label matching
+- the test suite covers numerical, semantic, and edge-case behavior
+- CI runs across Python 3.10-3.13 with lint, format, and coverage gates
 - `scripts/run_research.py` reproduces the core factor robustness comparison from a supplied monthly factor CSV.
 
 ## Core API
@@ -163,8 +163,8 @@ order = align_by_distribution_distance(
 
 The available covariance-aware metrics are:
 
-- `symmetric_kl` - symmetric Gaussian KL divergence;
-- `bhattacharyya` - Bhattacharyya distance;
+- `symmetric_kl` - symmetric Gaussian KL divergence
+- `bhattacharyya` - Bhattacharyya distance
 - `wasserstein` - Gaussian 2-Wasserstein distance.
 
 Mean-only Euclidean alignment is retained through `align_by_mean_distance()` for sensitivity analysis.
@@ -203,11 +203,11 @@ python scripts/run_research.py data/my_factors.csv --output results/reproduced
 
 The script produces:
 
-- Gaussian vs Student-t model selection for `K = 2, 3, 4`;
-- Gaussian-vs-Student-t agreement under mean, symmetric-KL, Bhattacharyya, and Wasserstein alignment;
-- aligned monolithic 3-state agreement;
-- aligned HML/MOM two-state style-chain agreement;
-- aligned SMB/RMW/CMA two-state structural-chain agreement;
+- Gaussian vs Student-t model selection for `K = 2, 3, 4`
+- Gaussian-vs-Student-t agreement under mean, symmetric-KL, Bhattacharyya, and Wasserstein alignment
+- aligned monolithic 3-state agreement
+- aligned HML/MOM two-state style-chain agreement
+- aligned SMB/RMW/CMA two-state structural-chain agreement
 - `alignment_sensitivity.csv`, including the state permutation selected by each metric.
 
 This script is intentionally a **full-sample robustness replication**, not a walk-forward trading backtest. Use `run_walkforward.py` for real-time state evaluation.
@@ -246,10 +246,10 @@ The exact probability is specification-sensitive, so report sensitivity rather t
 
 ## Negative results retained
 
-- the factor-risk state was not a stable early-warning signal for macro shocks;
-- raw factor covariates did not improve next-state transition forecasts;
-- adding macro/diversification parent layers did not improve next-month factor-state forecasts in the available OOS sample;
-- rolling factor-network concentration described regimes but did not reliably lead regime switches;
+- the factor-risk state was not a stable early-warning signal for macro shocks
+- raw factor covariates did not improve next-state transition forecasts
+- adding macro/diversification parent layers did not improve next-month factor-state forecasts in the available OOS sample
+- rolling factor-network concentration described regimes but did not reliably lead regime switches
 - the original three-state monolithic interpretation was highly emission-sensitive.
 
 These are research findings, not hidden implementation failures.
