@@ -1,0 +1,36 @@
+# Changelog
+
+## Unreleased
+
+- `scripts/run_research.py` accepts `--start` and `--end` to select the sample window and prints the window it used.
+
+## 0.4.0
+
+State alignment uses the first two moments of each state rather than only the means.
+
+- `align_by_distribution_distance()` performs Hungarian matching using symmetric Gaussian KL, Bhattacharyya or Gaussian 2-Wasserstein distance. Student-t states are compared through their implied covariance (a moment-matched Gaussian proxy).
+- The walk-forward engine defaults to `symmetric_kl` alignment across refits; `mean` alignment remains available.
+- `scripts/run_research.py` writes `alignment_sensitivity.csv`; `scripts/run_walkforward.py` exposes `--alignment-metric`.
+- Walk-forward results keep aligned state covariance matrices as well as means.
+
+## 0.3.0
+
+Real-time evaluation.
+
+- `infer_hmm()` evaluates new observations under fixed fitted parameters, optionally continuing from the last in-sample filtered state.
+- `forecast_state_probabilities()` propagates state probabilities through the transition matrix.
+- `expanding_walk_forward()` standardizes with training-window statistics only, refits before every out-of-sample observation and aligns states across refits.
+- `joint_probabilities()` and `joint_transition()` make the independence assumption for parallel chains explicit.
+- `scripts/run_walkforward.py` writes out-of-sample predicted and filtered probabilities.
+
+## 0.2.0
+
+Hardening after a code review.
+
+- `filtered`, `smoothed` and `predicted` probabilities are exposed separately with their correct meaning.
+- EM returns parameters and state probabilities from the same final E-step.
+- Student-t scale matrices are named as such, with covariances available separately.
+- Emission likelihoods use Cholesky solves; covariance estimates use shrinkage and an eigenvalue floor.
+- Fit objects report convergence status, iteration count and log-likelihood history.
+- Invalid inputs fail explicitly; state alignment uses the Hungarian algorithm.
+- CI on Python 3.10 to 3.13 with lint, format and coverage checks.

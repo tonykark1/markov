@@ -1,91 +1,89 @@
 # Are Factor Regimes Real?
 
-A robustness-first study of latent factor states, specification risk, and stress propagation.
+A robustness study of hidden Markov regimes in equity factor returns, with a small Python package (`markovlab`) for Gaussian and Student-t HMMs, real-time filtering, state alignment and first-passage probabilities.
 
-## Why this repo exists
+The question is whether a regime classification survives reasonable changes to the model. A conventional three-state multivariate HMM on the SMB, HML, RMW, CMA and MOM factors gives economically plausible states, but the classification changes substantially when only the emission distribution is switched from Gaussian to Student-t. Splitting the factors into two separately fitted two-state chains, a style chain (HML, MOM) and a structural chain (SMB, RMW, CMA), gives a style classification that is almost unchanged by the same switch.
 
-A clean regime chart is easy to produce. The harder question is whether the regime survives reasonable changes in the model.
+## Results
 
-This project started with a conventional multivariate HMM on **SMB, HML, RMW, CMA, and MOM**. The initial states looked economically plausible, but the project then tried to break them with:
+All results are for monthly factor returns, January 2004 to December 2017 (168 months), with full-sample (smoothed) state probabilities. Agreement is the share of months in which the Gaussian and Student-t (nu = 5) fits assign the same hard state after the states have been aligned.
 
-- walk-forward filtering rather than smoothed hindsight
-- Gaussian versus heavy-tailed Student-t emissions
-- alternative state counts and sample starts
-- duration / semi-Markov diagnostics
-- sticky-transition sensitivity
-- **parallel latent chains** that separate style from structural factor dynamics
-- model-uncertainty ensembles
-- first-passage probabilities into economically adverse states
-- macro / diversification parent-layer tests.
+| Result | Value | Source |
+|---|---:|---|
+| Gaussian vs Student-t agreement, monolithic 3-state HMM | 29.8% | `results/key_findings.csv` |
+| Gaussian vs Student-t agreement, HML/MOM style chain | 99.4% | `results/alignment_sensitivity.csv` |
+| Gaussian vs Student-t agreement, SMB/RMW/CMA structural chain | 77.4% | `results/alignment_sensitivity.csv` |
+| BIC-preferred number of states, monolithic model (both families) | 2 | `results/key_findings.csv` |
+| Mean market excess return, Value/reversal style with Quality/investment structure | -2.60% per month | `results/key_findings.csv` |
+| Market volatility in that combined state | 9.18% per month | `results/key_findings.csv` |
+| Mean market excess return, Value/reversal style with Small/cyclical structure | +1.76% (Gaussian), +1.24% (Student-t) per month | `results/key_findings.csv` |
 
-The main result is **not** that a particular HMM predicts crashes. It is that the original monolithic regime story is fragile, while a simpler decomposition into separate style and structural latent chains is materially more robust.
+The style-chain and structural-chain agreement rates are identical under all four alignment rules in the package (Euclidean distance between means, symmetric Gaussian KL divergence, Bhattacharyya distance and Gaussian 2-Wasserstein distance), so they do not depend on how the state labels were matched. The three-state BIC result is a further reason not to read much into the three-state monolithic states.
 
-> Terminology note: this repository does **not** claim to implement a classical joint factorial HMM. The current architecture fits separate latent chains and can combine their probabilities and transition matrices under an explicit independence assumption. A true factorial HMM would require joint latent-state inference and a joint likelihood.
+### What can be reproduced from this repository
 
-## Headline findings
+The raw factor data are not redistributed (see `data/README.md`). With a factor file covering the sample, `scripts/run_research.py` recomputes the three agreement rates, the alignment-rule comparison and the BIC-preferred state counts. It does not compute the state-conditional market returns, which come from an earlier analysis whose code is not in this repository, and neither do the negative results listed below. Those numbers should be read as recorded findings rather than outputs of the current code.
 
-| Result | Finding |
-|---|---:|
-| Gaussian vs Student-t hard-state agreement, monolithic 3-state HMM | **29.8%** |
-| Gaussian vs Student-t agreement, HML/MOM style chain | **99.4%** |
-| Agreement, SMB/RMW/CMA structural chain | **77.4%** |
-| BIC-preferred state count in both Gaussian and Student-t monolithic models | **K = 2** |
-| Mean MKT-RF in `Value/reversal | Quality` | **-2.60% / month** |
-| Monthly MKT-RF volatility in that state | **9.18%** |
-| Mean MKT-RF in `Value/reversal | Small/cyclical` | **+1.76% Gaussian / +1.24% Student-t** |
+The committed `results/alignment_sensitivity.csv` was written by an earlier version of the script. It contains the style and structural chains only, without the monolithic rows or the `candidate_order` column that the current script adds. The alignment rule used for the 29.8% monolithic figure is not recorded in the committed outputs. Re-running the script on the 2004-2017 sample would settle both points.
 
-A useful lesson is that **posterior state confidence is not the same as model confidence**. A single HMM can be highly certain about its state while equally defensible specifications disagree about the state architecture itself.
+### Negative results
 
-## What changed in v0.4
+The following extensions were tried in the earlier analysis and did not help. The code for them is not part of this repository.
 
-State alignment now uses the whole first-two-moment state geometry rather than only expected factor returns.
+1. The factor-risk state was not a stable early-warning signal for macroeconomic shocks.
+2. Raw factor covariates did not improve next-state transition forecasts.
+3. Macro and diversification parent layers did not improve next-month factor-state forecasts out of sample. The out-of-sample log loss was 1.126 for the full hierarchy against 1.066 for a static Markov benchmark.
+4. Rolling factor-network concentration described regimes but did not reliably lead regime switches.
 
-- `align_by_distribution_distance()` performs Hungarian matching using **symmetric KL**, **Bhattacharyya**, or **2-Wasserstein** distance
-- Gaussian comparisons are distribution-level comparisons using state means and covariance matrices
-- Student-t comparisons use the finite covariance implied by the fitted scale matrix and `nu`, so the cross-family comparison is explicitly a **moment-matched Gaussian proxy** rather than a falsely claimed exact Student-t KL
-- the walk-forward engine defaults to covariance-aware `symmetric_kl` alignment across refits
-- `mean` alignment remains available as a benchmark
-- `scripts/run_research.py` now writes `alignment_sensitivity.csv` so matching-rule dependence is visible rather than hidden
-- `scripts/run_walkforward.py` exposes `--alignment-metric`
-- walk-forward results retain aligned state covariance matrices as well as aligned means.
+## Installation and tests
 
-The stricter test matters because two regimes can have similar mean factor returns but radically different volatility and correlation structure. In the frozen 2004-2017 factor experiment, **all four alignment rules selected the same Gaussian-vs-Student-t mapping for the HML/MOM style chain**, so the **99.4% style-chain agreement survives covariance-aware state matching**. The structural-chain agreement likewise remains about **77.4%** under all four rules.
+Python 3.10 or later.
 
-That makes the style result harder to dismiss as a label-matching artifact.
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest
+```
 
-## What changed in v0.3
+The test suite (62 tests) runs in about ten seconds. CI runs Ruff and pytest with a coverage floor on Python 3.10 to 3.13.
 
-The package now supports genuinely real-time evaluation rather than only in-sample fitting:
+## Reproducing the robustness comparison
 
-- `infer_hmm()` evaluates new observations under fixed fitted parameters
-- continuation mode initializes new observations from the last in-sample filtered state
-- `forecast_state_probabilities()` propagates current state uncertainty through the transition matrix
-- `expanding_walk_forward()` performs strict training-window-only standardization and refits before every OOS observation
-- walk-forward states are Hungarian-aligned across refits in the original data scale
-- `joint_probabilities()` and `joint_transition()` make the parallel-chain independence assumption explicit and testable
-- `scripts/run_walkforward.py` writes OOS predicted and filtered state probabilities directly from a factor CSV.
+Prepare a monthly CSV with columns `date,MKT,SMB,HML,RMW,CMA,MOM` (see `data/README.md`; the Kenneth R. French Data Library is the intended source), then run
 
-These additions close an important reproducibility gap: the repo can now demonstrate the distinction between **smoothed historical interpretation** and **real-time walk-forward inference** in code.
+```bash
+python scripts/run_research.py data/factors.csv --start 2004-01-01 --end 2017-12-31 --output results/reproduced
+```
 
-## What changed in v0.2
+The script fits Gaussian and Student-t monolithic HMMs for K = 2, 3, 4 and the two-state style and structural chains, and writes `model_selection.csv`, `alignment_sensitivity.csv` (with the state permutation chosen by each alignment rule) and `robustness_summary.csv`. On a laptop it takes about two minutes for 168 months. It is a full-sample comparison, not a real-time experiment.
 
-The public implementation was hardened after an adversarial code review:
+For real-time state probabilities, `scripts/run_walkforward.py` refits the model before every out-of-sample month using only earlier data:
 
-- `filtered` truly means `P(S_t | Y_1:t)`
-- `smoothed` is exposed separately as `P(S_t | Y_1:T)`
-- `predicted` exposes the one-step prior before observing `Y_t`
-- EM returns parameters and state probabilities from the same final E-step
-- Student-t **scale matrices** are named correctly, with actual covariance available separately
-- emission likelihoods use Cholesky solves rather than explicit matrix inverses
-- covariance estimates use shrinkage plus an eigenvalue floor
-- fit objects expose convergence status, iteration count, and log-likelihood history
-- invalid probabilities, NaN/Inf inputs, negative horizons, and unreachable hitting-time targets fail explicitly
-- state alignment uses a Hungarian assignment rather than ad-hoc label matching
-- the test suite covers numerical, semantic, and edge-case behavior
-- CI runs across Python 3.10-3.13 with lint, format, and coverage gates
-- `scripts/run_research.py` reproduces the core factor robustness comparison from a supplied monthly factor CSV.
+```bash
+python scripts/run_walkforward.py data/factors.csv --columns HML,MOM --initial-train 72 \
+  --states 2 --family student_t --alignment-metric symmetric_kl --output results/walkforward_style.csv
+```
 
-## Core API
+Because it refits once per month, this takes several minutes (about eight minutes for 96 out-of-sample months with the default settings).
+
+## Methods
+
+Estimation. `markovlab.hmm.fit_hmm` fits HMMs with full covariance matrices by EM with several k-means starts. Emissions are Gaussian or multivariate Student-t with fixed degrees of freedom; the Student-t M-step uses the usual latent-scale weights. Covariance estimates are shrunk towards their diagonal and floored at a minimum eigenvalue. The fit object reports convergence, the number of iterations and the log-likelihood path.
+
+Probabilities. Three state probabilities are kept apart: predicted, P(S_t | Y_1:t-1); filtered, P(S_t | Y_1:t); and smoothed, P(S_t | Y_1:T). Only the first two are usable for real-time claims. `markovlab.inference.infer_hmm` filters new observations under fixed parameters, optionally continuing from the last in-sample filtered state.
+
+For Student-t emissions the fitted matrix is a scale matrix, and `fit.covariances` returns the covariance nu / (nu - 2) times the scale matrix.
+
+Walk-forward evaluation. `markovlab.walkforward.expanding_walk_forward` standardizes each out-of-sample observation with statistics from the training window only, refits before every out-of-sample row and aligns each refit to the previous one in the original data scale.
+
+State alignment. State labels are arbitrary, so fits must be aligned before they are compared. `markovlab.alignment` solves the assignment problem (Hungarian algorithm) on a distance matrix between states. Mean-only Euclidean distance is available, as are three distances that also use the covariance matrices: symmetric Gaussian KL, Bhattacharyya and Gaussian 2-Wasserstein. For Student-t states these use the implied covariance, so the comparison is between moment-matched Gaussians, not an exact Student-t divergence.
+
+Parallel chains. The style and structural chains are fitted separately. `markovlab.parallel` combines their probabilities and transition matrices (a Kronecker product) under an explicit independence assumption. This is not a factorial HMM, which would require joint latent-state inference and a joint likelihood. If the chains interact materially, a factorial or coupled HMM would be needed.
+
+First passage. `markovlab.first_passage` computes the probability of reaching a given state within h steps, from a known state or from a probability vector over states, and the expected hitting time. These probabilities are conditional on the fitted model and inherit its specification sensitivity.
+
+## Example
 
 ```python
 import numpy as np
@@ -95,216 +93,29 @@ from markovlab.inference import infer_hmm
 X = np.random.default_rng(7).normal(size=(240, 2))
 fit = fit_hmm(X[:200], n_states=2, family="student_t", nu=5, random_state=7)
 
-# Real-time inference on observations that arrive after the fitted sample.
+# Filter observations that arrive after the estimation sample.
 new = infer_hmm(fit, X[200:205], continuation=True)
-
-filtered_now = new.filtered[-1]
-predicted_before_observation = new.predicted[-1]
+new.filtered[-1]    # P(S_t | data up to t)
+new.predicted[-1]   # prior for the last row, before it was observed
 ```
 
-For Student-t emissions, `fit.scale_matrices` stores the distribution's scale matrices. `fit.covariances` returns the corresponding covariance matrices:
-
-\[
-\operatorname{Cov}(X) = \frac{\nu}{\nu-2}\Sigma, \qquad \nu>2.
-\]
-
-## Strict walk-forward evaluation
-
-For a methodology-first real-time experiment:
-
-```python
-from markovlab.walkforward import expanding_walk_forward
-
-result = expanding_walk_forward(
-    X,
-    initial_train=72,
-    n_states=2,
-    family="student_t",
-    alignment_metric="symmetric_kl",
-    random_state=42,
-)
-
-# One-step prior before seeing each OOS observation.
-result.predicted
-
-# Posterior after seeing only that OOS observation, never future rows.
-result.filtered
-```
-
-Every OOS date is standardized using **only observations available before that date**. The model is re-estimated before every OOS row. This is intentionally slower than a production implementation because it makes the information set unambiguous.
-
-The same experiment can be run from the command line:
-
-```bash
-python scripts/run_walkforward.py data/my_factors.csv \
-  --columns HML,MOM \
-  --initial-train 72 \
-  --states 2 \
-  --family student_t \
-  --alignment-metric symmetric_kl \
-  --output results/walkforward_style.csv
-```
-
-## Distribution-aware state alignment
-
-State labels are arbitrary. Comparing state 0 from one fit with state 0 from another fit is meaningless until the states are aligned.
-
-```python
-from markovlab.alignment import align_by_distribution_distance
-
-order = align_by_distribution_distance(
-    reference_means,
-    reference_covariances,
-    candidate_means,
-    candidate_covariances,
-    metric="symmetric_kl",
-)
-```
-
-The available covariance-aware metrics are:
-
-- `symmetric_kl` - symmetric Gaussian KL divergence
-- `bhattacharyya` - Bhattacharyya distance
-- `wasserstein` - Gaussian 2-Wasserstein distance.
-
-Mean-only Euclidean alignment is retained through `align_by_mean_distance()` for sensitivity analysis.
-
-## Parallel latent chains
-
-The robust research result separates style and structure:
-
-- **Style:** `Momentum-led <-> Value/reversal` using HML and MOM.
-- **Structure:** `Quality/investment <-> Small/cyclical` using SMB, RMW, and CMA.
-
-The code does not hide the assumption used to combine these separately fitted chains:
-
-```python
-from markovlab.parallel import joint_probabilities, joint_transition
-
-joint_posterior = joint_probabilities(style_probs, structure_probs)
-joint_P = joint_transition(style_transition, structure_transition)
-```
-
-Those operations are valid only under the stated independence approximation. If the chains interact materially, a true factorial or coupled HMM is required.
-
-## Reproduce the core factor robustness result
-
-Prepare a monthly CSV with:
+## Repository layout
 
 ```text
-date,MKT,SMB,HML,RMW,CMA,MOM
+src/markovlab/       package: hmm, inference, walkforward, alignment, parallel,
+                     diagnostics, first_passage
+scripts/             run_research.py (full-sample robustness), run_walkforward.py
+tests/               unit tests, including no-look-ahead checks for walk-forward
+results/             key_findings.csv, alignment_sensitivity.csv (see above)
+docs/research_note.md
+data/README.md       data contract; raw data are not included
+CHANGELOG.md
 ```
 
-Then run:
+## Limitations
 
-```bash
-python scripts/run_research.py data/my_factors.csv --output results/reproduced
-```
+The sample is a single 14-year window, and the results have not been checked on other periods in this repository. The degrees of freedom of the Student-t model are fixed at 5 rather than estimated. Agreement between two specifications is evidence of robustness to that one change, not of the states being economically meaningful. The state names (Value/reversal, Momentum-led, Quality/investment, Small/cyclical) are post-hoc labels based on the fitted means.
 
-The script produces:
+## Conclusion
 
-- Gaussian vs Student-t model selection for `K = 2, 3, 4`
-- Gaussian-vs-Student-t agreement under mean, symmetric-KL, Bhattacharyya, and Wasserstein alignment
-- aligned monolithic 3-state agreement
-- aligned HML/MOM two-state style-chain agreement
-- aligned SMB/RMW/CMA two-state structural-chain agreement
-- `alignment_sensitivity.csv`, including the state permutation selected by each metric.
-
-This script is intentionally a **full-sample robustness replication**, not a walk-forward trading backtest. Use `run_walkforward.py` for real-time state evaluation.
-
-## Research story
-
-### 1. Start with the obvious model
-
-Fit a multivariate HMM to factor returns and interpret the states economically.
-
-### 2. Attack the result
-
-Changing only the emission distribution from Gaussian to Student-t causes the monolithic three-state classification to agree in less than one-third of months. Both BIC calculations also prefer two states.
-
-### 3. Decompose the latent process
-
-Instead of forcing every factor into one hidden state, estimate separate chains. The style chain is highly robust to the emission assumption. The economically adverse combination is specifically:
-
-`Value/reversal + Quality/investment`
-
-rather than "value reversal" in general.
-
-### 4. Attack the label alignment too
-
-Do not assume a robustness result is real merely because one matching heuristic says so. Re-run the state assignment using mean-only, symmetric-KL, Bhattacharyya, and Wasserstein matching.
-
-For the HML/MOM style chain, the same mapping is selected under all four rules in the frozen experiment, so its 99.4% agreement survives this stricter attack.
-
-### 5. Ask decision-oriented questions
-
-The repo includes first-passage utilities for questions such as:
-
-> What is the probability of entering an adverse state within 3, 6, or 12 months?
-
-The exact probability is specification-sensitive, so report sensitivity rather than a single false-precision estimate.
-
-## Negative results retained
-
-- the factor-risk state was not a stable early-warning signal for macro shocks
-- raw factor covariates did not improve next-state transition forecasts
-- adding macro/diversification parent layers did not improve next-month factor-state forecasts in the available OOS sample
-- rolling factor-network concentration described regimes but did not reliably lead regime switches
-- the original three-state monolithic interpretation was highly emission-sensitive.
-
-These are research findings, not hidden implementation failures.
-
-## Repository structure
-
-```text
-.
-├── src/markovlab/
-│   ├── hmm.py              # Gaussian / Student-t HMM estimation
-│   ├── inference.py        # fixed-parameter OOS filtering and state forecasts
-│   ├── walkforward.py      # strict expanding-window real-time evaluation
-│   ├── parallel.py         # explicit independent-chain joint probabilities/transitions
-│   ├── alignment.py        # mean and distribution-aware Hungarian state alignment
-│   ├── diagnostics.py      # entropy, agreement, durations, model disagreement
-│   └── first_passage.py    # hitting-time / first-passage utilities
-├── scripts/
-│   ├── run_research.py     # full-sample robustness + alignment sensitivity
-│   └── run_walkforward.py  # leakage-resistant OOS state probabilities
-├── tests/                  # numerical, semantic, edge-case, and no-leakage tests
-├── docs/
-│   └── research_note.md
-├── results/
-│   ├── key_findings.csv
-│   └── alignment_sensitivity.csv
-├── data/
-│   └── README.md
-└── .github/workflows/ci.yml
-```
-
-## Quick start
-
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\\Scripts\\activate
-pip install -e ".[dev]"
-pytest
-```
-
-## Methodological guardrails
-
-- Use **filtered / predicted** probabilities for real-time claims. Smoothed probabilities use future data.
-- Standardize using training-window statistics only in OOS work.
-- Treat economic state names as post-hoc labels, not model primitives.
-- Align states before comparing specifications or refits. Labels are arbitrary.
-- Check whether conclusions survive **multiple alignment metrics**, not only one label-matching rule.
-- Report state uncertainty **and** specification/model uncertainty separately.
-- Inspect convergence and multiple random starts. EM can settle at local maxima.
-- Compare against simple Markov and persistence benchmarks.
-- Treat first-passage probabilities as model-conditional, especially for rare states.
-- Treat parallel-chain joint probabilities as an independence approximation, not a joint-likelihood result.
-- Prefer negative OOS results over post-hoc storytelling.
-
-## Current conclusion
-
-The most defensible latent-factor representation found here is not one three-state HMM. It is a **parallel latent-chain architecture** in which style rotation and structural factor rotation are modeled separately.
-
-That distinction matters because a value/momentum reversal can be either a broad cyclical rebound or a stress/deleveraging episode depending on the simultaneous structural factor state.
+The three-state monolithic HMM is not a reliable description of factor regimes in this sample: its classification depends heavily on the emission distribution and BIC does not prefer three states. Separate style and structural chains are more stable, the style chain almost completely so. The economically adverse combination is a value/reversal style state together with a quality/investment structural state; a value/reversal style state with a small/cyclical structural state coincided with positive market returns.
