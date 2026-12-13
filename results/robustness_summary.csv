@@ -1,0 +1,6 @@
+metric,value
+monolithic_3state_gaussian_vs_t_agreement_symmetric_kl,0.3869047619047619
+style_2state_gaussian_vs_t_agreement_symmetric_kl,0.8035714285714286
+structure_2state_gaussian_vs_t_agreement_symmetric_kl,0.6726190476190477
+gaussian_BIC_preferred_K,2.0
+student_t_BIC_preferred_K,2.0

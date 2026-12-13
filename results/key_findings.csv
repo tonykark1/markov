@@ -1,14 +1,16 @@
-category,metric,value,interpretation
-robustness,monolithic_3state_gaussian_vs_t_agreement,0.298,Original 3-state architecture is fragile
-robustness,style_chain_gaussian_vs_t_agreement,0.994,HML/MOM latent process is highly robust
-robustness,structure_chain_gaussian_vs_t_agreement,0.774,Structural factor chain is moderately robust
-robustness,style_chain_alignment_metric_sensitivity,0.994,Agreement is unchanged under mean/symmetric-KL/Bhattacharyya/Wasserstein matching
-robustness,structure_chain_alignment_metric_sensitivity,0.774,Structural-chain agreement is unchanged under the four matching rules
-model_selection,gaussian_bic_best_K,2,BIC prefers two monolithic states
-model_selection,student_t_bic_best_K,2,BIC prefers two monolithic states
-economics,stress_reversal_mean_mkt_pct_month,-2.603,Value/reversal plus quality is adverse
-economics,stress_reversal_mkt_vol_pct_month,9.180,Adverse state has high market volatility
-economics,cyclical_rebound_mean_mkt_gaussian_pct_month,1.759,Value reversal can be a healthy rebound
-economics,cyclical_rebound_mean_mkt_student_t_pct_month,1.242,Positive-return result survives heavy-tail specification
-forecasting,full_hierarchy_oos_log_loss,1.126,Hierarchy did not improve next-month factor-state forecasts
-forecasting,static_markov_oos_log_loss,1.066,Simple benchmark beat hierarchical extensions
+category,metric,value,source,interpretation
+robustness,monolithic_3state_gaussian_vs_t_agreement_min,0.363,run_research.py rerun 2026-12-13,Lowest agreement across the four alignment rules (Bhattacharyya)
+robustness,monolithic_3state_gaussian_vs_t_agreement_max,0.595,run_research.py rerun 2026-12-13,Highest agreement across the four alignment rules (mean and Wasserstein)
+robustness,style_chain_gaussian_vs_t_agreement,0.804,run_research.py rerun 2026-12-13,Same under all four alignment rules
+robustness,structure_chain_gaussian_vs_t_agreement,0.673,run_research.py rerun 2026-12-13,Same under all four alignment rules
+model_selection,gaussian_bic_best_K,2,run_research.py rerun 2026-12-13,BIC prefers two monolithic states
+model_selection,student_t_bic_best_K,2,run_research.py rerun 2026-12-13,BIC prefers two monolithic states
+robustness,monolithic_3state_gaussian_vs_t_agreement_original,0.298,earlier analysis (not reproduced),Alignment rule not recorded
+robustness,style_chain_gaussian_vs_t_agreement_original,0.994,earlier analysis (not reproduced),Rerun on current data gives 0.804
+robustness,structure_chain_gaussian_vs_t_agreement_original,0.774,earlier analysis (not reproduced),Rerun on current data gives 0.673
+economics,stress_reversal_mean_mkt_pct_month,-2.603,earlier analysis (code not in repo),Value/reversal style with quality/investment structure
+economics,stress_reversal_mkt_vol_pct_month,9.180,earlier analysis (code not in repo),Market volatility in that combined state
+economics,cyclical_rebound_mean_mkt_gaussian_pct_month,1.759,earlier analysis (code not in repo),Value/reversal style with small/cyclical structure (Gaussian)
+economics,cyclical_rebound_mean_mkt_student_t_pct_month,1.242,earlier analysis (code not in repo),Same combination (Student-t)
+forecasting,full_hierarchy_oos_log_loss,1.126,earlier analysis (code not in repo),Hierarchy did not improve next-month factor-state forecasts
+forecasting,static_markov_oos_log_loss,1.066,earlier analysis (code not in repo),Simple benchmark beat hierarchical extensions

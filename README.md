@@ -2,29 +2,26 @@
 
 A robustness study of hidden Markov regimes in equity factor returns, with a small Python package (`markovlab`) for Gaussian and Student-t HMMs, real-time filtering, state alignment and first-passage probabilities.
 
-The question is whether a regime classification survives reasonable changes to the model. A conventional three-state multivariate HMM on the SMB, HML, RMW, CMA and MOM factors gives economically plausible states, but the classification changes substantially when only the emission distribution is switched from Gaussian to Student-t. Splitting the factors into two separately fitted two-state chains, a style chain (HML, MOM) and a structural chain (SMB, RMW, CMA), gives a style classification that is almost unchanged by the same switch.
+The question is whether a regime classification survives reasonable changes to the model. A conventional three-state multivariate HMM on the SMB, HML, RMW, CMA and MOM factors gives economically plausible states, but its classification changes substantially when only the emission distribution is switched from Gaussian to Student-t, and the measured agreement itself depends on how the state labels are matched. Splitting the factors into two separately fitted two-state chains, a style chain (HML, MOM) and a structural chain (SMB, RMW, CMA), gives classifications that are more stable under the same switch, but far from identical.
 
 ## Results
 
-All results are for monthly factor returns, January 2004 to December 2017 (168 months), with full-sample (smoothed) state probabilities. Agreement is the share of months in which the Gaussian and Student-t (nu = 5) fits assign the same hard state after the states have been aligned.
+All results are for monthly factor returns from the Kenneth R. French Data Library, January 2004 to December 2017 (168 months), with full-sample (smoothed) state probabilities. Agreement is the share of months in which the Gaussian and Student-t (nu = 5) fits assign the same hard state after the states have been aligned. The figures below come from running `scripts/run_research.py` with its default settings on the library files downloaded on 13 December 2026 (built from the October 2026 CRSP database); the outputs are in `results/`.
 
-| Result | Value | Source |
-|---|---:|---|
-| Gaussian vs Student-t agreement, monolithic 3-state HMM | 29.8% | `results/key_findings.csv` |
-| Gaussian vs Student-t agreement, HML/MOM style chain | 99.4% | `results/alignment_sensitivity.csv` |
-| Gaussian vs Student-t agreement, SMB/RMW/CMA structural chain | 77.4% | `results/alignment_sensitivity.csv` |
-| BIC-preferred number of states, monolithic model (both families) | 2 | `results/key_findings.csv` |
-| Mean market excess return, Value/reversal style with Quality/investment structure | -2.60% per month | `results/key_findings.csv` |
-| Market volatility in that combined state | 9.18% per month | `results/key_findings.csv` |
-| Mean market excess return, Value/reversal style with Small/cyclical structure | +1.76% (Gaussian), +1.24% (Student-t) per month | `results/key_findings.csv` |
+| Result | Value |
+|---|---:|
+| Gaussian vs Student-t agreement, monolithic 3-state HMM | 36.3% to 59.5%, depending on the alignment rule |
+| Gaussian vs Student-t agreement, HML/MOM style chain | 80.4% under all four alignment rules |
+| Gaussian vs Student-t agreement, SMB/RMW/CMA structural chain | 67.3% under all four alignment rules |
+| BIC-preferred number of states, monolithic model (both families) | 2 |
 
-The style-chain and structural-chain agreement rates are identical under all four alignment rules in the package (Euclidean distance between means, symmetric Gaussian KL divergence, Bhattacharyya distance and Gaussian 2-Wasserstein distance), so they do not depend on how the state labels were matched. The three-state BIC result is a further reason not to read much into the three-state monolithic states.
+The four alignment rules are Euclidean distance between state means, symmetric Gaussian KL divergence, Bhattacharyya distance and Gaussian 2-Wasserstein distance (`results/alignment_sensitivity.csv`). For the monolithic model they choose three different state mappings, so even the size of its fragility is not well defined. For the two chains every rule chooses the same mapping. The style-chain result does not depend on the random seed or the number of EM restarts: five seeds with 6 or 30 restarts reach the same log-likelihoods and the same 80.4%. The structural chain gives 66.7% when EM is allowed 300 rather than 120 iterations. BIC prefers two states over three in both families (`results/model_selection.csv`), a further reason not to read much into the three-state monolithic states.
 
-### What can be reproduced from this repository
+### Earlier figures that did not reproduce
 
-The raw factor data are not redistributed (see `data/README.md`). With a factor file covering the sample, `scripts/run_research.py` recomputes the three agreement rates, the alignment-rule comparison and the BIC-preferred state counts. It does not compute the state-conditional market returns, which come from an earlier analysis whose code is not in this repository, and neither do the negative results listed below. Those numbers should be read as recorded findings rather than outputs of the current code.
+An earlier version of this study reported agreement of 29.8% for the monolithic model, 99.4% for the style chain and 77.4% for the structural chain on the same 2004-2017 window. Rerunning the current code on the current data vintage does not reproduce them. The style-chain figure in particular falls from 99.4% to 80.4%, and that 80.4% is stable across seeds and restarts. The likely causes are revisions to the factor data since the original download or differences in the original estimation settings, but the original data file and settings were not kept, so this cannot be checked. The earlier figures are kept in `results/key_findings.csv`, marked as not reproduced.
 
-The committed `results/alignment_sensitivity.csv` was written by an earlier version of the script. It contains the style and structural chains only, without the monolithic rows or the `candidate_order` column that the current script adds. The alignment rule used for the 29.8% monolithic figure is not recorded in the committed outputs. Re-running the script on the 2004-2017 sample would settle both points.
+The same earlier analysis reported state-conditional market excess returns: -2.60% per month (volatility 9.18%) when a value/reversal style state coincided with a quality/investment structural state, and +1.76% (Gaussian) or +1.24% (Student-t) when it coincided with a small/cyclical structural state. The code that produced them is not in this repository, and they were computed from state classifications that the rerun does not reproduce, so they should be treated as unverified.
 
 ### Negative results
 
@@ -50,7 +47,13 @@ The test suite (62 tests) runs in about ten seconds. CI runs Ruff and pytest wit
 
 ## Reproducing the robustness comparison
 
-Prepare a monthly CSV with columns `date,MKT,SMB,HML,RMW,CMA,MOM` (see `data/README.md`; the Kenneth R. French Data Library is the intended source), then run
+Download `F-F_Research_Data_5_Factors_2x3_CSV.zip` and `F-F_Momentum_Factor_CSV.zip` from the Kenneth R. French Data Library, unzip them into `data/`, and build the monthly CSV (columns `date,MKT,SMB,HML,RMW,CMA,MOM`, see `data/README.md`):
+
+```bash
+python scripts/build_factor_csv.py data/F-F_Research_Data_5_Factors_2x3.csv data/F-F_Momentum_Factor.csv --output data/factors.csv
+```
+
+Then run
 
 ```bash
 python scripts/run_research.py data/factors.csv --start 2004-01-01 --end 2017-12-31 --output results/reproduced
@@ -104,9 +107,11 @@ new.predicted[-1]   # prior for the last row, before it was observed
 ```text
 src/markovlab/       package: hmm, inference, walkforward, alignment, parallel,
                      diagnostics, first_passage
-scripts/             run_research.py (full-sample robustness), run_walkforward.py
+scripts/             build_factor_csv.py, run_research.py (full-sample robustness),
+                     run_walkforward.py
 tests/               unit tests, including no-look-ahead checks for walk-forward
-results/             key_findings.csv, alignment_sensitivity.csv (see above)
+results/             rerun outputs (alignment_sensitivity, model_selection,
+                     robustness_summary) and key_findings.csv with sources
 docs/research_note.md
 data/README.md       data contract; raw data are not included
 CHANGELOG.md
@@ -114,8 +119,8 @@ CHANGELOG.md
 
 ## Limitations
 
-The sample is a single 14-year window, and the results have not been checked on other periods in this repository. The degrees of freedom of the Student-t model are fixed at 5 rather than estimated. Agreement between two specifications is evidence of robustness to that one change, not of the states being economically meaningful. The state names (Value/reversal, Momentum-led, Quality/investment, Small/cyclical) are post-hoc labels based on the fitted means.
+The raw factor data are not redistributed, and the library revises its files, so reruns on a later vintage may differ again. The sample is a single 14-year window, and the results have not been checked on other periods in this repository. The degrees of freedom of the Student-t model are fixed at 5 rather than estimated. Agreement between two specifications is evidence of robustness to that one change, not of the states being economically meaningful. The state names (Value/reversal, Momentum-led, Quality/investment, Small/cyclical) are post-hoc labels based on the fitted means.
 
 ## Conclusion
 
-The three-state monolithic HMM is not a reliable description of factor regimes in this sample: its classification depends heavily on the emission distribution and BIC does not prefer three states. Separate style and structural chains are more stable, the style chain almost completely so. The economically adverse combination is a value/reversal style state together with a quality/investment structural state; a value/reversal style state with a small/cyclical structural state coincided with positive market returns.
+The three-state monolithic HMM is not a reliable description of factor regimes in this sample: its classification depends heavily on the emission distribution, the measured agreement depends on the label-matching rule, and BIC does not prefer three states. Separate style and structural chains are more stable and their agreement does not depend on the matching rule, but on current data the style chain agrees in about four months out of five, not almost always as originally reported. The economic interpretation of the combined states rests on earlier figures that have not been reproduced here.

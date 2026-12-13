@@ -3,6 +3,9 @@
 ## Unreleased
 
 - `scripts/run_research.py` accepts `--start` and `--end` to select the sample window and prints the window it used.
+- `scripts/build_factor_csv.py` builds the factor CSV from Kenneth French library files.
+- Results rerun on the 2004-2017 sample with data downloaded 13 December 2026. The earlier style-chain (99.4%) and structural-chain (77.4%) agreement figures did not reproduce (80.4% and 67.3%).
+- MIT licence added.
 
 ## 0.4.0
 

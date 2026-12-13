@@ -29,9 +29,9 @@ The package now supports Hungarian alignment using the full first two moments of
 
 For Gaussian states these are distribution distances. For Student-t states the comparison uses the finite covariance implied by the fitted scale matrix and degrees of freedom, so the matching is a moment-matched Gaussian proxy, not an exact Student-t KL calculation.
 
-In the frozen 2004-2017 factor experiment, all four matching rules selected the same Gaussian-vs-Student-t mapping for the HML/MOM style chain. The 99.4% hard-state agreement therefore survives the stricter covariance-aware definition. The SMB/RMW/CMA structural-chain agreement likewise remains about 77.4% under those alignment rules.
+On the 2004-2017 sample (library files downloaded 13 December 2026), all four matching rules select the same Gaussian-vs-Student-t mapping for the HML/MOM style chain, with 80.4% hard-state agreement, and for the SMB/RMW/CMA structural chain, with 67.3%. For the monolithic three-state model the rules choose different mappings and the agreement ranges from 36.3% to 59.5%. An earlier run reported 99.4% for the style chain and 77.4% for the structural chain; those figures do not reproduce on the current data vintage.
 
-That result strengthens the style-chain finding: its robustness is not an artifact of matching states only by their means.
+For the two chains, then, the agreement rate does not depend on how states are matched; for the monolithic model it does.
 
 ## Real-time discipline
 
