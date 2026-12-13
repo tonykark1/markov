@@ -10,7 +10,7 @@ A monolithic three-state HMM on SMB, HML, RMW, CMA, and MOM produced interpretab
 
 A simpler architecture was more robust: fit one two-state latent chain to HML/MOM (style) and another two-state latent chain to SMB/RMW/CMA (structure). The style chain was much more stable across Gaussian and Student-t specifications.
 
-This repository deliberately describes these as **parallel latent chains**, not a classical factorial HMM. The current code does not estimate a joint latent-state likelihood.
+This repository deliberately describes these as parallel latent chains, not a classical factorial HMM. The current code does not estimate a joint latent-state likelihood.
 
 ## Model-risk lesson
 
@@ -27,9 +27,9 @@ The package now supports Hungarian alignment using the full first two moments of
 - Gaussian 2-Wasserstein distance;
 - the original Euclidean mean-distance rule as a benchmark.
 
-For Gaussian states these are distribution distances. For Student-t states the comparison uses the finite covariance implied by the fitted scale matrix and degrees of freedom, so the matching is a **moment-matched Gaussian proxy**, not an exact Student-t KL calculation.
+For Gaussian states these are distribution distances. For Student-t states the comparison uses the finite covariance implied by the fitted scale matrix and degrees of freedom, so the matching is a moment-matched Gaussian proxy, not an exact Student-t KL calculation.
 
-In the frozen 2004-2017 factor experiment, all four matching rules selected the same Gaussian-vs-Student-t mapping for the HML/MOM style chain. The **99.4% hard-state agreement therefore survives the stricter covariance-aware definition**. The SMB/RMW/CMA structural-chain agreement likewise remains about **77.4%** under those alignment rules.
+In the frozen 2004-2017 factor experiment, all four matching rules selected the same Gaussian-vs-Student-t mapping for the HML/MOM style chain. The 99.4% hard-state agreement therefore survives the stricter covariance-aware definition. The SMB/RMW/CMA structural-chain agreement likewise remains about 77.4% under those alignment rules.
 
 That result strengthens the style-chain finding: its robustness is not an artifact of matching states only by their means.
 
@@ -58,3 +58,5 @@ Several attractive extensions did not improve OOS performance in the available s
 `scripts/run_research.py` reproduces the core factor robustness comparison from a user-supplied monthly factor CSV. Raw source files are not redistributed. The pipeline validates dates and finite values, exports model-selection results, and now writes `alignment_sensitivity.csv` so mean-only and covariance-aware state matching can be compared directly.
 
 `scripts/run_walkforward.py` accepts `--alignment-metric` and defaults to `symmetric_kl`, making the state-matching assumption explicit in real-time experiments.
+
+The 2004-2017 window is selected with `--start 2004-01-01 --end 2017-12-31`. The state-conditional market returns and the negative forecasting results were produced in an earlier analysis whose code is not in this repository.
