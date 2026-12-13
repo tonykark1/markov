@@ -44,6 +44,19 @@ def validate_data(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def restrict_sample(frame: pd.DataFrame, start: str | None, end: str | None) -> pd.DataFrame:
+    """Keep rows with start <= date <= end (inclusive, either bound optional)."""
+    out = frame
+    if start is not None:
+        out = out[out["date"] >= pd.Timestamp(start)]
+    if end is not None:
+        out = out[out["date"] <= pd.Timestamp(end)]
+    out = out.reset_index(drop=True)
+    if len(out) < 60:
+        raise ValueError("at least 60 monthly observations are required after --start/--end")
+    return out
+
+
 def standardize(
     frame: pd.DataFrame, columns: list[str]
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -257,12 +270,18 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("csv", type=Path, help="Monthly factor CSV")
     parser.add_argument("--output", type=Path, default=Path("results/reproduced"))
+    parser.add_argument("--start", help="first date to keep, e.g. 2004-01-01")
+    parser.add_argument("--end", help="last date to keep, e.g. 2017-12-31")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--n-init", type=int, default=6)
     parser.add_argument("--max-iter", type=int, default=120)
     args = parser.parse_args()
 
-    frame = validate_data(pd.read_csv(args.csv))
+    frame = restrict_sample(validate_data(pd.read_csv(args.csv)), args.start, args.end)
+    print(
+        f"sample: {frame['date'].iloc[0]:%Y-%m} to {frame['date'].iloc[-1]:%Y-%m} "
+        f"({len(frame)} months)"
+    )
     args.output.mkdir(parents=True, exist_ok=True)
     summary = fit_grid(frame, args.output, args.seed, args.n_init, args.max_iter)
     print(summary.to_string(index=False))
