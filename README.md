@@ -1,12 +1,22 @@
-# Are Factor Regimes Real?
+# Equity factor regimes in Gaussian and Student-t models
 
-A robustness study of hidden Markov regimes in equity factor returns, with a small Python package (`markovlab`) for Gaussian and Student-t HMMs, real-time filtering, state alignment and first-passage probabilities.
+The Python package `markovlab` fits Gaussian and Student-t hidden Markov models to monthly equity factor returns.
 
-The question is whether a regime classification survives reasonable changes to the model. A conventional three-state multivariate HMM on the SMB, HML, RMW, CMA and MOM factors gives economically plausible states, but its classification changes substantially when only the emission distribution is switched from Gaussian to Student-t, and the measured agreement itself depends on how the state labels are matched. Splitting the factors into two separately fitted two-state chains, a style chain (HML, MOM) and a structural chain (SMB, RMW, CMA), gives classifications that are more stable under the same switch, but far from identical.
+## Reproduce the alignment check
+
+Follow [Installation and tests](#installation-and-tests) and [build the factor file](#reproducing-the-robustness-comparison). With `data/factors.csv` in place, run `python overlap.py .` from the repository root.
+
+The script compares mean-distance and Bhattacharyya pairings for 2004–2017. Expected counts are 100 mean-only matches, 61 Bhattacharyya-only matches, zero shared matches and seven months with neither. See [the state orders](results/alignment_sensitivity.csv) for all four rules. The replay script accompanies this README separately from the original release.
+
+![Headline chart](Headline.png)
+
+[Vector chart](Headline.pdf) · [Original evidence](https://github.com/tonykark1/markov/blob/0e9cbd556a3d37e7f609d052c2ac27f75317bfb6/results/alignment_sensitivity.csv) · [Method](https://github.com/tonykark1/markov/blob/0e9cbd556a3d37e7f609d052c2ac27f75317bfb6/scripts/run_research.py)
+
+Claude and Codex assisted throughout this study. Full author verification is pending.
 
 ## Results
 
-All results are for monthly factor returns from the Kenneth R. French Data Library, January 2004 to December 2017 (168 months), with full-sample (smoothed) state probabilities. Agreement is the share of months in which the Gaussian and Student-t (nu = 5) fits assign the same hard state after the states have been aligned. The figures below come from running `scripts/run_research.py` with its default settings on the library files downloaded on 13 December 2026 (built from the October 2026 CRSP database); the outputs are in `results/`.
+All results are for monthly factor returns from the Kenneth R. French Data Library, January 2004 to December 2017 (168 months), with full-sample (smoothed) state probabilities. Agreement is the share of months in which the Gaussian and Student-t (nu = 5) fits assign the same hard state after the states have been aligned. The figures below come from running `scripts/run_research.py` with its default settings on the library files downloaded on 13 December 2026 (built from the October 2026 CRSP database). The outputs are in `results/`.
 
 | Result | Value |
 |---|---:|
@@ -72,9 +82,9 @@ Because it refits once per month, this takes several minutes (about eight minute
 
 ## Methods
 
-Estimation. `markovlab.hmm.fit_hmm` fits HMMs with full covariance matrices by EM with several k-means starts. Emissions are Gaussian or multivariate Student-t with fixed degrees of freedom; the Student-t M-step uses the usual latent-scale weights. Covariance estimates are shrunk towards their diagonal and floored at a minimum eigenvalue. The fit object reports convergence, the number of iterations and the log-likelihood path.
+Estimation. `markovlab.hmm.fit_hmm` fits HMMs with full covariance matrices by EM with several k-means starts. Emissions are Gaussian or multivariate Student-t with fixed degrees of freedom. The Student-t M-step uses the usual latent-scale weights. Covariance estimates are shrunk towards their diagonal and floored at a minimum eigenvalue. The fit object reports convergence, the number of iterations and the log-likelihood path.
 
-Probabilities. Three state probabilities are kept apart: predicted, P(S_t | Y_1:t-1); filtered, P(S_t | Y_1:t); and smoothed, P(S_t | Y_1:T). Only the first two are usable for real-time claims. `markovlab.inference.infer_hmm` filters new observations under fixed parameters, optionally continuing from the last in-sample filtered state.
+Probabilities. The package computes predicted P(S_t | Y_1:t-1), filtered P(S_t | Y_1:t) and smoothed P(S_t | Y_1:T) probabilities. Only the first two are usable for real-time claims. `markovlab.inference.infer_hmm` filters new observations under fixed parameters, optionally continuing from the last in-sample filtered state.
 
 For Student-t emissions the fitted matrix is a scale matrix, and `fit.covariances` returns the covariance nu / (nu - 2) times the scale matrix.
 
@@ -113,7 +123,7 @@ tests/               unit tests, including no-look-ahead checks for walk-forward
 results/             rerun outputs (alignment_sensitivity, model_selection,
                      robustness_summary) and key_findings.csv with sources
 docs/research_note.md
-data/README.md       data contract; raw data are not included
+data/README.md       data contract. Raw data are not included
 CHANGELOG.md
 ```
 
