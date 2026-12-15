@@ -1,6 +1,57 @@
 # Equity factor regimes in Gaussian and Student-t models
 
+[![ci](https://github.com/tonykark1/markov/actions/workflows/ci.yml/badge.svg)](https://github.com/tonykark1/markov/actions/workflows/ci.yml) [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/tonykark1/markov/badges/coverage.json)](https://github.com/tonykark1/markov/actions/workflows/ci.yml)
+
 The Python package `markovlab` fits Gaussian and Student-t hidden Markov models to monthly equity factor returns.
+
+## Quick start
+
+After `pip install -e .`, this fits both emission families to simulated two-regime data and measures their agreement the same way the study does. It runs in a few seconds:
+
+```python
+import numpy as np
+
+from markovlab.alignment import align_by_distribution_distance, reorder_states
+from markovlab.diagnostics import hard_state_agreement
+from markovlab.hmm import fit_hmm
+
+# Two persistent regimes in two simulated factors: calm and volatile
+rng = np.random.default_rng(7)
+states = np.zeros(240, dtype=int)
+for t in range(1, 240):
+    states[t] = states[t - 1] if rng.random() < 0.95 else 1 - states[t - 1]
+X = rng.normal(size=(240, 2)) * np.where(states[:, None] == 1, 3.0, 1.0)
+
+gauss = fit_hmm(X, n_states=2, family="gaussian", random_state=7)
+t5 = fit_hmm(X, n_states=2, family="student_t", nu=5, random_state=7)
+order = align_by_distribution_distance(
+    gauss.means, gauss.covariances, t5.means, t5.covariances, metric="bhattacharyya"
+)
+g_hard = gauss.smoothed.argmax(axis=1)
+t_hard = reorder_states(t5.smoothed, order).argmax(axis=1)
+print(f"Gaussian vs Student-t agreement: {hard_state_agreement(g_hard, t_hard):.1%}")
+print(f"Gaussian states vs simulated truth: {max(np.mean(g_hard == states), np.mean(g_hard != states)):.1%}")
+```
+
+```text
+Gaussian vs Student-t agreement: 98.8%
+Gaussian states vs simulated truth: 97.5%
+```
+
+On clean simulated regimes the two families agree almost everywhere. On the 2004-2017 factor data they agree in 80% of months for the style chain and 36-60% for a three-state model (see [Results](#results)).
+
+## Validation findings
+
+Scope: a research study of regime-model robustness on one 14-year sample of monthly factor returns. It is not a trading or allocation model. See [Limitations](#limitations).
+
+| ID | Area | Finding | Severity | Status | Evidence |
+|---|---|---|---|---|---|
+| F1 | Reproducibility | The earlier headline agreement figures (99.4% style chain, 77.4% structural chain, 29.8% monolithic) do not reproduce on the current data vintage. | High | Fixed. The rerun figures are reported, and the old ones are marked not reproduced. | `results/key_findings.csv`, [Earlier figures](#earlier-figures-that-did-not-reproduce) |
+| F2 | Sample window | The research script could not select the 2004-2017 window the README described. | Medium | Fixed. `--start` and `--end` select the window and print it. | `scripts/run_research.py` |
+| F3 | Unverified results | The state-conditional market returns and the forecasting log losses come from code that is not in the repository. | Medium | Open, accepted. Labelled unverified. | [Results](#results) |
+| F4 | Model choice | Agreement for the three-state monolithic model depends on the label-matching rule (36.3% to 59.5%), and BIC prefers two states. | Medium | Open, accepted. Reported as a negative result. | `results/alignment_sensitivity.csv`, `results/model_selection.csv` |
+| F5 | Model structure | The style and structural chains are combined under an explicit independence assumption, not a factorial HMM. The Student-t degrees of freedom are fixed at 5. | Low | Open, accepted. Documented. | `src/markovlab/parallel.py` |
+| F6 | Look-ahead | Walk-forward refits standardise with training-window statistics only and filter new data under fixed parameters. | Low | Mitigated. Tested. | `tests/test_inference_walkforward.py` |
 
 ## Reproduce the alignment check
 

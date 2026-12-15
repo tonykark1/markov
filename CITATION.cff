@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Equity factor regimes in Gaussian and Student-t models (markovlab)"
+type: software
+authors:
+  - family-names: Karkantzelis
+    given-names: Antonios
+version: 0.5.0
+date-released: 2026-12-15
+license: MIT
+repository-code: "https://github.com/tonykark1/markov"
+keywords: [hidden Markov models, regime switching, factor returns, Student-t, robustness]
